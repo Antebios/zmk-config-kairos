@@ -41,6 +41,7 @@ pub struct KeyboardState {
 #[serde(rename_all = "camelCase")]
 pub struct KeyboardEvent {
     pub connected: bool,
+    pub studio: bool,
     pub state: Option<KeyboardState>,
 }
 
@@ -82,15 +83,21 @@ fn publish(app: &AppHandle, last: &mut KeyboardEvent, event: KeyboardEvent) {
     *last = event;
 }
 
+pub(super) fn matches(info: &hidapi::DeviceInfo) -> bool {
+    info.vendor_id() == USB_VENDOR
+        && info.product_id() == USB_PRODUCT
+        && info.usage_page() == USAGE_PAGE
+        && info.usage() == USAGE
+}
+
 fn find_and_open(api: &HidApi) -> Option<HidDevice> {
     api.device_list()
-        .find(|info| {
-            info.vendor_id() == USB_VENDOR
-                && info.product_id() == USB_PRODUCT
-                && info.usage_page() == USAGE_PAGE
-                && info.usage() == USAGE
+        .find(|info| matches(info))
+        .and_then(|info| {
+            info.open_device(api)
+                .map_err(|e| eprintln!("Opening keyboard: {e}"))
+                .ok()
         })
-        .and_then(|info| info.open_device(api).ok())
 }
 
 fn session(app: &AppHandle, last: &mut KeyboardEvent) {
@@ -99,12 +106,16 @@ fn session(app: &AppHandle, last: &mut KeyboardEvent) {
     let Some(device) = find_and_open(&api) else {
         return;
     };
-    let _ = device.write(&snapshot_request());
+    let studio = crate::studio::status(&device).is_ok();
+    if let Err(error) = device.write(&snapshot_request()) {
+        eprintln!("Requesting keyboard state: {error}");
+    }
     publish(
         app,
         last,
         KeyboardEvent {
             connected: true,
+            studio,
             state: None,
         },
     );
@@ -119,6 +130,7 @@ fn session(app: &AppHandle, last: &mut KeyboardEvent) {
                         last,
                         KeyboardEvent {
                             connected: true,
+                            studio,
                             state: Some(state),
                         },
                     );

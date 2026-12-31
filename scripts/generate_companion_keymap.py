@@ -16,7 +16,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from validate_firmware import bindings, cells  # noqa: E402
+from validate_firmware import bindings, cells, node_reference  # noqa: E402
 
 KEYBOARD_LAYERS = 7
 KEY_COUNT = 44
@@ -147,7 +147,15 @@ def export(build_dir, dtlib):
             "timeoutMs": node.props["timeout-ms"].to_num() if "timeout-ms" in node.props else None,
             "binding": decode_binding(tree, behavior, params, layer_names),
         })
-    return {
+    layout = node_reference(tree.get_node("/chosen").props["zmk,physical-layout"], dtlib)
+    values = cells(layout.props["keys"])
+    assert len(values) == KEY_COUNT * 8
+    geometry = []
+    for offset in range(0, len(values), 8):
+        _, width, height, x, y, angle, cx, cy = values[offset:offset + 8]
+        assert (width, height, cx - x, cy - y) == (100, 100, 50, 50)
+        geometry.append({"x": cx, "y": cy, "angle": (angle if angle < 2**31 else angle - 2**32) / 100})
+    return geometry, {
         "generatedBy": "scripts/generate_companion_keymap.py",
         "keyCount": KEY_COUNT,
         "layers": layers,
@@ -164,15 +172,17 @@ def main():
     sys.path.insert(
         0, str(Path(os.environ["ZEPHYR_BASE"]) / "scripts/dts/python-devicetree/src"))
     dtlib = importlib.import_module("devicetree.dtlib")
-    text = json.dumps(export(args.build_dir, dtlib), indent=2) + "\n"
-    if args.check:
-        if not args.output.exists() or args.output.read_text() != text:
-            sys.exit(f"{args.output} is out of date; regenerate it.")
-        print(f"PASS: {args.output} matches the compiled keymap")
-        return
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(text)
-    print(f"Wrote {args.output}")
+    geometry, keymap = export(args.build_dir, dtlib)
+    for path, data in [(args.output, keymap), (args.output.with_name("geometry.json"), geometry)]:
+        text = json.dumps(data, indent=2) + "\n"
+        if args.check:
+            if not path.exists() or path.read_text() != text:
+                sys.exit(f"{path} is out of date; regenerate it.")
+            print(f"PASS: {path} matches the compiled keymap")
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+            print(f"Wrote {path}")
 
 
 if __name__ == "__main__":

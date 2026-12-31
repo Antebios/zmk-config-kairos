@@ -22,6 +22,7 @@
 #include <zmk/usb.h>
 
 #include "kairos44_telemetry.h"
+#include "../rgb/studio.h"
 
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
@@ -45,6 +46,10 @@ static const uint8_t report_descriptor[] = {
     HID_INPUT(0x02), // Data, Variable, Absolute
     HID_USAGE(0x03),
     HID_OUTPUT(0x02),
+#ifdef CONFIG_KAIROS44_RGB_STUDIO
+    HID_USAGE(0x04),
+    HID_FEATURE(0x02),
+#endif
     HID_END_COLLECTION,
 };
 
@@ -152,6 +157,14 @@ static int get_report_cb(const struct device *dev, struct usb_setup_packet *setu
     ARG_UNUSED(dev);
     ARG_UNUSED(setup);
     static uint8_t snapshot[KAIROS44_TELEMETRY_REPORT_SIZE];
+#ifdef CONFIG_KAIROS44_RGB_STUDIO
+    if (setup->wValue == 0x0300) {
+        studio_get(snapshot);
+        *data = snapshot;
+        *len = sizeof(snapshot);
+        return 0;
+    }
+#endif
     k_mutex_lock(&telemetry_lock, K_FOREVER);
     kairos44_telemetry_encode(&status, sequence, snapshot);
     k_mutex_unlock(&telemetry_lock);
@@ -163,6 +176,11 @@ static int get_report_cb(const struct device *dev, struct usb_setup_packet *setu
 static int set_report_cb(const struct device *dev, struct usb_setup_packet *setup, int32_t *len,
                          uint8_t **data) {
     ARG_UNUSED(dev);
+#ifdef CONFIG_KAIROS44_RGB_STUDIO
+    if (setup->wValue == 0x0300) {
+        return studio_set(*data, *len);
+    }
+#endif
     if ((setup->wValue & HID_REPORT_TYPE_MASK) != HID_REPORT_TYPE_OUTPUT) {
         return -ENOTSUP;
     }

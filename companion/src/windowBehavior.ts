@@ -98,18 +98,24 @@ export function useWindowBehavior(): void {
           enabled: layerPeek(),
           durationMs: peekDurationMs(),
           following: followKeyboard(),
-          browsing: manualOpen() || settingsOpen(),
+          browsing: manualOpen() || settingsOpen() || view() === "studio",
           keyboard: keyboard(),
         }),
       );
     }
 
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
-    void currentKeyboard().then((initial) => {
-      if (initial) setKeyboard(initial);
+    let received = false;
+    const subscribe = onCommand<KeyboardLink>("keyboard-state", (link) => {
+      received = true;
+      setKeyboard(link);
+    });
+    void subscribe.then(async () => {
+      const initial = await currentKeyboard();
+      if (!received && initial) setKeyboard(initial);
     });
     const listeners = Promise.all([
-      onCommand<KeyboardLink>("keyboard-state", setKeyboard),
+      subscribe,
       onCommand<boolean>("window-visibility", (visible) => {
         if (!visible) {
           setManualOpen(false);

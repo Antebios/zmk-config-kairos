@@ -9,16 +9,14 @@ what you are doing.
 It is built with Tauri 2, SolidJS and Vite. It runs on Linux today, and is
 developed and tested on Hyprland (Omarchy).
 
-![The Normal view](img/view-normal.png)
+![Keyboard](img/view-normal.png)
 
 ## What it does
 
 - Draws all 44 key positions of the Kairos44 for each of the seven layers.
-- Colours each key's border by what kind of key it is, and writes out its hold,
-  double tap and tap-then-hold actions.
-- Lists every combo for the layer with the keys to press, and highlights those
-  keys when you point at a combo.
-- Has three views: Normal, Compact and Shortcuts.
+- Select a key to inspect gestures and related combos. Compare it across layers.
+- Search across layers, highlight physical chords and save favorites in Finder.
+- Design and save per-key lighting locally in RGB Studio, even with no device.
 - Can be pinned above other windows, made translucent, and made click-through.
 - Can be shown, hidden and switched between views from the keyboard.
 - Contains this manual, so you can read it without leaving the app.
@@ -39,7 +37,8 @@ developed and tested on Hyprland (Omarchy).
 | Page                                      | What it covers                                             |
 | ----------------------------------------- | ---------------------------------------------------------- |
 | [Install and run](install.md)             | Requirements, building, running, where settings are stored |
-| [The three views](views.md)               | Normal, Compact and Shortcuts                              |
+| [Views](views.md)                         | Keyboard, Compact, Finder and RGB Studio                   |
+| [RGB Studio](rgb-studio.md)               | Profiles, layer overrides and experimental USB controls    |
 | [Reading a key](reading-keys.md)          | Key types, colours, gestures, details, the layers          |
 | [Window controls](window-controls.md)     | Pin, opacity, click-through, taskbar, sizes                |
 | [Live layer sync](live-sync.md)           | Following the keyboard's layer, what the status strip shows |

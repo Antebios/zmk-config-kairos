@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { lookup } from "./lookup";
 import {
   COMBOS,
   combosForLayer,
@@ -8,6 +9,45 @@ import {
 } from "./layout";
 
 const find = (name: string) => COMBOS.find((entry) => entry.name === name)!;
+
+describe("cross-layer lookup", () => {
+  it("finds gestures with the physical position and layer instructions", () => {
+    expect(lookup("caps word", "Gesture")).toEqual([
+      expect.objectContaining({
+        instruction: "Double tap",
+        positions: [24],
+        layer: expect.objectContaining({ name: "BASE" }),
+      }),
+      expect.objectContaining({
+        positions: [30],
+        layer: expect.objectContaining({ reach: "Lock from UTILS (right N)" }),
+      }),
+    ]);
+  });
+
+  it("matches physical chords without matching random letters in action names", () => {
+    expect(lookup("C V", "Combo").map((row) => row.action)).toEqual([
+      "Paste (Ctrl+V)",
+    ]);
+    expect(lookup("c+v")).toEqual(lookup("paste"));
+    expect(lookup("Ctrl + V")).toEqual(lookup("paste"));
+    expect(lookup("base reset", "Combo")[0].positions).toEqual([23, 27, 38]);
+  });
+
+  it("keeps alternate chords and uses BASE labels for blocked combo positions", () => {
+    expect(lookup("search in files", "Combo").map((row) => row.labels)).toEqual(
+      [
+        [";", "'"],
+        ["F", "Space"],
+        ["Tab", "A"],
+      ],
+    );
+    expect(lookup("base private").map((row) => row.action)).toEqual(
+      Array(3).fill("Private text macro"),
+    );
+    expect(lookup("private_text_1")).toEqual([]);
+  });
+});
 
 describe("comboHints", () => {
   it("lists the other keys to press with Z on BASE", () => {

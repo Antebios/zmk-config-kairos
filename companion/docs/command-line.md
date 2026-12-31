@@ -18,8 +18,8 @@ If the app is not running, the same command starts it normally.
 | `--toggle`                         | Hide the window if it is shown, show it if it is hidden |
 | `--show`                           | Show the window without taking keyboard focus           |
 | `--hide`                           | Hide the window                                         |
-| `--next-view`                      | Cycle Normal, Compact, Shortcuts                        |
-| `--view <name>` or `--view=<name>` | Select `normal`, `compact` or `shortcuts`               |
+| `--next-view`                      | Cycle Keyboard, Compact, Finder; leave Studio for Keyboard |
+| `--view <name>` or `--view=<name>` | `normal` (Keyboard), `compact`, `shortcuts` (Finder), `studio` |
 | `--toggle-pin`                     | Pin or unpin the current view                           |
 | `--toggle-layer-peek`              | Enable or disable optional layer-change peeks (off by default) |
 | `--toggle-click-through`           | Turn click-through on or off                            |

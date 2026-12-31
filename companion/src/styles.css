@@ -171,10 +171,24 @@ header {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  flex-basis: 100%;
+  flex: 1 1 260px;
   color: var(--muted);
   font-size: 0.75rem;
 }
+
+header select {
+  font: inherit;
+  font-size: .8rem;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid #44536a;
+  border-radius: 6px;
+  padding: 6px;
+}
+.views { flex-wrap: wrap; }
+.views .toggle { font-size: .86rem; padding: 6px 10px; }
+.views .toggle.on { color: #ffbc73; border-color: #78583f; background: #3c3029; }
+.app-title { color: #ffbc73; font-size: 1rem; }
 
 .kb-dot {
   width: 8px;

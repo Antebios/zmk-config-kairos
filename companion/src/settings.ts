@@ -6,13 +6,14 @@ export const DEFAULT_PEEK_DURATION_MS = 5000;
 export const MIN_PEEK_DURATION_MS = 500;
 export const MAX_PEEK_DURATION_MS = 60000;
 
-export const VIEWS = ["normal", "compact", "shortcuts"] as const;
+export const VIEWS = ["normal", "compact", "shortcuts", "studio"] as const;
 export type ViewId = (typeof VIEWS)[number];
 
 export const VIEW_LABEL: Record<ViewId, string> = {
-  normal: "Normal",
+  normal: "Keyboard",
   compact: "Compact",
-  shortcuts: "Shortcuts",
+  shortcuts: "Finder",
+  studio: "RGB Studio",
 };
 
 export interface Size {
@@ -46,6 +47,7 @@ export const DEFAULT_VIEW_SETTINGS: Record<ViewId, ViewSettings> = {
     opacity: 1,
     size: { width: 460, height: 760 },
   },
+  studio: { alwaysOnTop: true, opacity: 1, size: { width: 1100, height: 850 } },
 };
 
 export function isViewId(value: unknown): value is ViewId {
@@ -55,7 +57,8 @@ export function isViewId(value: unknown): value is ViewId {
 }
 
 export function nextView(current: ViewId): ViewId {
-  return VIEWS[(VIEWS.indexOf(current) + 1) % VIEWS.length];
+  // Preserve the three-step tray/CLI reference cycle; don't open an editor during peeks.
+  return current === "normal" ? "compact" : current === "compact" ? "shortcuts" : "normal";
 }
 
 export function defaultSettings(): WindowSettings {
@@ -68,6 +71,7 @@ export function defaultSettings(): WindowSettings {
       normal: structuredClone(DEFAULT_VIEW_SETTINGS.normal),
       compact: structuredClone(DEFAULT_VIEW_SETTINGS.compact),
       shortcuts: structuredClone(DEFAULT_VIEW_SETTINGS.shortcuts),
+      studio: structuredClone(DEFAULT_VIEW_SETTINGS.studio),
     },
   };
 }

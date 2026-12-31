@@ -39,8 +39,10 @@ export function KeyboardStatus(props: KeyboardStatusProps) {
       />
       <span>
         {props.link.connected
-          ? "Keyboard connected"
-          : "Keyboard not found, choose a layer yourself"}
+          ? props.link.state
+            ? "USB connected"
+            : "USB connected · awaiting state"
+          : "Offline · choose a layer"}
       </span>
       <Show when={props.link.state}>
         {(state) => (
@@ -48,7 +50,7 @@ export function KeyboardStatus(props: KeyboardStatusProps) {
             <span class="kb-chip">
               Pointer {POINTER_MODE_LABEL[pointerMode(state().layers)]}
             </span>
-            <span class="kb-chip">{outputLabel(state())}</span>
+            <span class="kb-chip">Output: {outputLabel(state())}</span>
             <For each={chips()}>
               {(chip) => (
                 <span class={`kb-chip ${chip.kind}`}>{chip.label}</span>

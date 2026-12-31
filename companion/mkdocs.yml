@@ -7,7 +7,8 @@ theme:
 nav:
   - Home: index.md
   - Install and run: install.md
-  - The three views: views.md
+  - Views: views.md
+  - RGB Studio: rgb-studio.md
   - Reading a key: reading-keys.md
   - Window controls: window-controls.md
   - Live layer sync: live-sync.md

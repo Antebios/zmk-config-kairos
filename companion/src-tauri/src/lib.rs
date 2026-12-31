@@ -1,5 +1,6 @@
 mod hyprland;
 mod keyboard;
+mod studio;
 mod tray;
 
 use std::sync::Mutex;
@@ -252,7 +253,8 @@ pub fn run() {
             set_always_on_top,
             set_window_size,
             set_window_visible,
-            get_keyboard
+            get_keyboard,
+            studio::write_rgb
         ])
         .run(tauri::generate_context!())
         .expect("error while running Kairos44 Companion");

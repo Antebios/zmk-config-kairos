@@ -22,8 +22,11 @@ companion/
     layers.ts            The seven layers (hand-written key data)
     generated/keymap.json  The compiled firmware keymap the tests compare against
     layout.ts            Combos, short names, hints, descriptions, filtering
-    geometry.ts          Where each of the 44 keys sits on the grid
-    components/          Keyboard, Legend, KeyDetails, ComboList, ShortcutsView,
+    geometry.ts          Grid and physical positions from generated/geometry.json
+    Workspace.tsx        Physical board, inspector, Finder and favorites
+    lookup.ts            Search the display-safe layer, combo and gesture data
+    Studio.tsx, rgb.ts   Lighting editor, profile validation and preview
+    components/          Compact keyboard,
                          LayerTabs, KeyboardStatus, WindowBar, Settings, Manual
     keyboard.ts          Layer, mode, modifier and lock logic for the live state
     manual/              Loads and renders the pages in docs/
@@ -31,6 +34,7 @@ companion/
     src/lib.rs           Commands, command-line parsing, show and hide
     src/tray.rs          Tray icon and menu
     src/keyboard.rs      Reads the keyboard's USB report (hidapi) on a thread
+    src/studio.rs        RGB capability, chain mapping and explicit USB transfers
     src/hyprland.rs      Hyprland control through hyprctl
     tauri.conf.json      Window and bundle configuration
     capabilities/        Permissions the web UI is granted
@@ -122,6 +126,11 @@ JSON:
       "alwaysOnTop": true,
       "opacity": 1,
       "size": { "width": 460, "height": 760 }
+    },
+    "studio": {
+      "alwaysOnTop": true,
+      "opacity": 1,
+      "size": { "width": 1100, "height": 850 }
     }
   }
 }
@@ -166,6 +175,10 @@ show/hide thread, so a delayed show cannot overtake the timer's hide.
 Hyprland calls are in `src/hyprland.rs`; pure parts (parsing `hyprctl` JSON,
 building dispatcher expressions, keeping a window on screen) are unit tested.
 The `hyprctl` calls themselves were checked against a running Hyprland.
+
+The `write_rgb` command validates and sends the current ten scenes only on
+explicit Apply or Save. The Rust backend requires a matching USB feature
+report and positive confirmation. Profiles are stored under `kairos44.rgb.v1`.
 
 The keyboard reader in `src/keyboard.rs` finds the keyboard's vendor interface
 (usage page `0xFF4B`, usage `1`), asks for a snapshot, then reads reports and

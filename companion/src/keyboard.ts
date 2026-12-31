@@ -17,6 +17,7 @@ export interface KeyboardState {
 
 export interface KeyboardLink {
   connected: boolean;
+  studio?: boolean;
   state: KeyboardState | null;
 }
 

@@ -1,15 +1,12 @@
 # Reading a key
 
 Every key on every layer is drawn, including keys that do nothing. A key has a
-type, shown by its border colour, and optional gestures, shown as small chips
-inside it.
+type and optional gestures. Select a key in Keyboard for the full list.
 
 ## Key types
 
-The legend under the keyboard in the Normal view lists the types present on the
-selected layer. The colours are in the table; the type name is also in each
-key's accessible label and in the details panel, so colour is never the only
-cue.
+The table describes Compact's borders. Keyboard uses broader color groups and
+shows the type in the inspector. Unassigned keys appear as a dash there.
 
 | Border              | Type             | Meaning                                                                                                          |
 | ------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------- |

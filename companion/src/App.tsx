@@ -1,81 +1,118 @@
-import { Match, Show, Switch, createMemo } from "solid-js";
-import { ComboList } from "./components/ComboList";
-import { KeyDetails } from "./components/KeyDetails";
+import { Match, Show, Switch, createMemo, createSignal } from "solid-js";
 import { Keyboard } from "./components/Keyboard";
 import { KeyboardStatus } from "./components/KeyboardStatus";
 import { LayerTabs } from "./components/LayerTabs";
-import { Legend } from "./components/Legend";
 import { Manual } from "./components/Manual";
-import { ShortcutsView } from "./components/ShortcutsView";
 import { WindowBar } from "./components/WindowBar";
-import { COMBOS, LAYERS, combosForLayer } from "./layout";
+import { LAYERS, type Combo } from "./layout";
 import {
   followKeyboard,
-  highlightedCombo,
-  hoveredKey,
   keyboard,
   manualOpen,
   selectedLayer,
   setFollowKeyboard,
-  setHighlightedCombo,
-  setHoveredKey,
   setSelectedLayer,
+  setView,
   view,
 } from "./store";
 import { useWindowBehavior } from "./windowBehavior";
+import { Dashboard, Finder } from "./Workspace";
+import { Studio } from "./Studio";
 
 export default function App() {
   useWindowBehavior();
   const layer = createMemo(() => LAYERS[selectedLayer()]);
-  const combos = createMemo(() => combosForLayer(selectedLayer()));
-  const highlighted = createMemo(() =>
-    COMBOS.find((entry) => entry.name === highlightedCombo()),
+  const [position, setPosition] = createSignal(16);
+  const [combo, setCombo] = createSignal<Combo>();
+  const [layout, setLayout] = createSignal(
+    localStorage.getItem("kairos44.layout") ?? "physical",
   );
-
+  function browse(id: number) {
+    setFollowKeyboard(false);
+    setSelectedLayer(id);
+    setCombo(undefined);
+  }
   return (
     <main class={`view-${view()}`}>
       <WindowBar />
       <Show when={!manualOpen()} fallback={<Manual />}>
         <header>
-          <LayerTabs
-            layers={LAYERS}
-            selected={selectedLayer()}
-            onSelect={(id) => {
-              // Picking a layer by hand means you are not following the keyboard.
-              setFollowKeyboard(false);
-              setSelectedLayer(id);
-            }}
-          />
           <KeyboardStatus
             link={keyboard()}
             follow={followKeyboard()}
             onFollow={setFollowKeyboard}
           />
-          <p class="reach">{layer().reach}</p>
+          <Show when={view() === "normal" || view() === "studio"}>
+            <select
+              aria-label="Keyboard layout"
+              value={
+                view() === "studio" && layout() === "red"
+                  ? "physical"
+                  : layout()
+              }
+              onChange={(e) => {
+                setLayout(e.currentTarget.value);
+                localStorage.setItem("kairos44.layout", layout());
+              }}
+            >
+              <option value="physical">Physical</option>
+              <Show when={view() !== "studio"}>
+                <option value="red">Red backlight</option>
+              </Show>
+              <option value="grid">Grid</option>
+            </select>
+          </Show>
         </header>
-        <Switch>
-          <Match when={view() === "normal"}>
-            <Keyboard
-              layer={layer()}
-              highlighted={highlighted()}
-              onHover={setHoveredKey}
-            />
-            <Legend layer={layer()} />
-            <KeyDetails layer={layer()} index={hoveredKey()} />
-            <ComboList
-              layerId={selectedLayer()}
-              combos={combos()}
-              highlighted={highlightedCombo()}
-              onHighlight={setHighlightedCombo}
-            />
-          </Match>
-          <Match when={view() === "compact"}>
-            <Keyboard layer={layer()} variant="compact" />
-          </Match>
-          <Match when={view() === "shortcuts"}>
-            <ShortcutsView layerId={selectedLayer()} combos={combos()} />
-          </Match>
-        </Switch>
+        <Show when={view() === "compact"}>
+          <LayerTabs
+            layers={LAYERS}
+            selected={selectedLayer()}
+            onSelect={browse}
+          />
+          <p class="reach">{layer().reach}</p>
+          <Keyboard layer={layer()} variant="compact" />
+        </Show>
+        <div
+          class="workspace"
+          data-layout={
+            view() === "studio" && layout() === "red" ? "physical" : layout()
+          }
+        >
+          <Switch>
+            <Match when={view() === "normal"}>
+              <Dashboard
+                layer={layer()}
+                position={position()}
+                combo={
+                  combo()?.layers.includes(selectedLayer())
+                    ? combo()
+                    : undefined
+                }
+                selectCombo={setCombo}
+                select={setPosition}
+                changeLayer={(next) => browse(next.id)}
+              />
+            </Match>
+            <Match when={view() === "shortcuts"}>
+              <Finder
+                open={(match) => {
+                  browse(match.layer.id);
+                  setPosition(match.positions[0]);
+                  setCombo(match.combo);
+                  setView("normal");
+                  queueMicrotask(() =>
+                    document
+                      .getElementById(`position-${match.positions[0]}`)
+                      ?.focus(),
+                  );
+                }}
+              />
+            </Match>
+            <Match when={view() === "studio"}>
+              <Studio />
+            </Match>
+          </Switch>
+        </div>
       </Show>
     </main>
   );

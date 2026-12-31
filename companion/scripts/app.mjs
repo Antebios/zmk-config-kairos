@@ -238,11 +238,30 @@ function start() {
   console.log(`Started ${PRODUCT}.`);
 }
 
+// Compare files before and after the build, not against the system clock.
+function watchPackages(directory, suffix) {
+  function snapshot() {
+    const files = new Map();
+    if (!existsSync(directory)) return files;
+    for (const name of readdirSync(directory)) {
+      if (!name.toLowerCase().endsWith(suffix)) continue;
+      const path = join(directory, name);
+      const stat = statSync(path, { bigint: true });
+      if (stat.isFile()) files.set(path, `${stat.ino}:${stat.ctimeNs}:${stat.size}`);
+    }
+    return files;
+  }
+  const previous = snapshot();
+  return () => {
+    const current = [...snapshot()].filter(([path, id]) => previous.get(path) !== id);
+    if (!current.length) fail(`No new ${suffix} package was produced.`);
+    return current.map(([path]) => path);
+  };
+}
+
 // Distributable files, collected in release/ with a checksum list. Linux also builds the Arch package.
 function makePackages() {
   const out = join(root, "release");
-  rmSync(out, { recursive: true, force: true });
-  mkdirSync(out, { recursive: true });
   const npm = platform === "win32" ? "npm.cmd" : "npm";
   const bundles =
     platform === "win32"
@@ -250,34 +269,28 @@ function makePackages() {
       : platform === "darwin"
         ? "app,dmg"
         : "deb,rpm,appimage";
+  const collectors = bundles.split(",").filter((name) => name !== "app").map((folder) =>
+    watchPackages(join(release, "bundle", folder), folder === "nsis" ? "-setup.exe" : `.${folder}`)
+  );
   const status = run(npm, ["run", "tauri", "--", "build", "--bundles", bundles], {
     cwd: root,
   });
   if (status !== 0) fail("The build failed.");
 
-  const files = [];
-  const bundleRoot = join(release, "bundle");
-  for (const folder of readdirSync(bundleRoot)) {
-    const directory = join(bundleRoot, folder);
-    if (!statSync(directory).isDirectory()) continue;
-    for (const file of readdirSync(directory)) {
-      if (/\.(deb|rpm|AppImage|exe|msi|dmg)$/.test(file)) {
-        files.push(join(directory, file));
-      }
-    }
-  }
+  const files = collectors.flatMap((collect) => collect());
   const arch = join(root, "packaging", "arch");
   if (platform === "linux" && quietly("makepkg", ["--version"]) === 0) {
+    const collect = watchPackages(arch, ".pkg.tar.zst");
     rmSync(join(arch, "pkg"), { recursive: true, force: true });
     if (run("makepkg", ["-f", "--noconfirm"], { cwd: arch }) !== 0) {
       fail("makepkg failed.");
     }
-    for (const file of readdirSync(arch)) {
-      if (file.endsWith(".pkg.tar.zst")) files.push(join(arch, file));
-    }
+    files.push(...collect());
   }
   if (files.length === 0) fail("No packages were produced.");
 
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(out, { recursive: true });
   const sums = [];
   for (const file of files) {
     const name = file.split(/[\\/]/).pop().replace(/ /g, "-");

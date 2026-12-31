@@ -20,7 +20,8 @@ export interface ManualPage {
 export const MANUAL_NAV: ManualPage[] = [
   { slug: "index", title: "Home" },
   { slug: "install", title: "Install and run" },
-  { slug: "views", title: "The three views" },
+  { slug: "views", title: "Views" },
+  { slug: "rgb-studio", title: "RGB Studio" },
   { slug: "reading-keys", title: "Reading a key" },
   { slug: "window-controls", title: "Window controls" },
   { slug: "live-sync", title: "Live layer sync" },

@@ -15,6 +15,10 @@ the repository root. This page is the summary.
 | 5     | Key data generated from the compiled keymap                              | Done                                         |
 | 6     | Packaging for Linux and Windows                                          | In progress                                  |
 
+[RGB Studio](rgb-studio.md), Finder and the physical Keyboard layout are
+available in the desktop app. USB lighting is experimental and has not been
+verified on hardware.
+
 ## Live layer sync (phases 3 and 4)
 
 The window follows the layer the keyboard is on ([Live layer sync](live-sync.md)).

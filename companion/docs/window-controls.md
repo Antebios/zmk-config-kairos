@@ -30,11 +30,11 @@ changes do not. Connecting or reconnecting establishes a baseline, not a peek.
 Disconnecting cancels an active peek.
 
 Open **Settings** to adjust the duration from **0.5 to 60 seconds**. The mode and
-duration are saved globally, independently of the three views. Old settings
+duration are saved globally, independently of the four views. Old settings
 retain normal, always-visible behavior until you opt in.
 
 An explicit show from the tray, CLI or launcher keeps the window open for
-browsing. Opening Settings or the manual, or turning Follow off, also suspends
+browsing. Opening RGB Studio, Settings or the manual, or turning Follow off, also suspends
 auto-hide. Hide the window when finished to re-arm peeks (and turn Follow back
 on if you disabled it). Hiding closes the manual and Settings. Turning Layer
 peek off cancels the timer and restores the window.
@@ -46,11 +46,11 @@ path. Focus behavior on other desktops still needs platform testing.
 
 ### Pin
 
-Pin applies to the current view only. Compact can be pinned while Normal is
+Pin applies to the current view only. Compact can be pinned while Keyboard is
 not; switching view applies the new view's state. On Windows, macOS and X11 the
 app asks the window system for "always on top". On Hyprland it floats and pins
 the window with `hyprctl` instead, because Wayland does not let an app do this
-itself ([Hyprland](hyprland.md)). All three views start pinned.
+itself ([Hyprland](hyprland.md)). All four views start pinned.
 
 Unpinning leaves the window where it is. On Hyprland an unpinned window stays
 floating.
@@ -96,7 +96,7 @@ and the app keeps it on screen after a resize.
 | ----- | ------------------------------------------------ |
 | `F1`  | Open or close the manual                         |
 | `Esc` | Close the manual, or turn click-through off      |
-| `Tab` | Move through the keys; the details panel follows |
+| `Tab`, then arrows | Focus the board and inspect keys in Keyboard |
 
 ## Closing and quitting
 

@@ -2,7 +2,7 @@
 
 The window can follow the layer your keyboard is on. When you hold Lower, the
 window shows the NAVIGATION layer; when you let go, it returns to BASE. A strip
-under the layer tabs shows what the keyboard reports.
+above the layer tabs shows what the keyboard reports.
 
 ## What you need
 
@@ -20,8 +20,8 @@ computer, so the left half reports for both.
 
 | Part                                      | Meaning                                                                           |
 | ----------------------------------------- | --------------------------------------------------------------------------------- |
-| Green dot, Keyboard connected             | The app found the keyboard's report interface and is reading it                   |
-| Grey dot, Keyboard not found              | No keyboard found; choose the layer yourself. The app looks again every 3 seconds |
+| Green dot, USB connected                  | Interface opened; awaiting state means no valid report yet |
+| Grey dot, Offline                         | No keyboard found; choose the layer yourself. The app looks again every 3 seconds |
 | Pointer Normal, Fast, Precision or Scroll | The trackpad speed or scroll mode in effect                                       |
 | USB or Bluetooth 2                        | Where the keyboard is sending keys; a Bluetooth profile can read "not connected"  |
 | L Shift, R Ctrl and so on                 | Modifiers held right now, including those from home-row keys                      |

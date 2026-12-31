@@ -1,3 +1,9 @@
+config KAIROS44_RGB_STUDIO
+    bool "Experimental Kairos44 RGB Studio"
+    depends on SHIELD_KAIROS44_STUDIO && ZMK_RGB_UNDERGLOW && SETTINGS_NVS
+    depends on ZMK_INPUT_SPLIT && ZMK_SPLIT_BLE
+    depends on KAIROS44_HOST_TELEMETRY || SHIELD_KAIROS44_TRACKPAD
+
 config KAIROS44_STATUS_DISPLAY
     bool "Kairos44 dual-half status display"
     depends on ZMK_DISPLAY && ZMK_SPLIT_ROLE_CENTRAL

@@ -2,8 +2,10 @@
 
 A Tauri v2 desktop app (SolidJS + Vite + TypeScript) in [companion/](../companion)
 that shows a floating Kairos44 keyboard with the active layer, its combos and
-shortcuts. Live layer sync over USB is a later phase that needs a firmware
-telemetry addition; until then the layer is chosen manually.
+shortcuts. Live layer sync uses USB telemetry; manual browsing works offline.
+Keyboard and Finder retain the `normal` and `shortcuts` CLI IDs. The opt-in
+[RGB Studio](../companion/docs/rgb-studio.md) firmware is separate from the
+stock builds. It has not been tested on hardware.
 
 ## Decisions
 
@@ -26,9 +28,7 @@ telemetry addition; until then the layer is chosen manually.
 - Every one of the 44 positions is drawn on every layer. `&trans` keys are
   dashed and dimmed and show the BASE key they inherit; `&none` keys are
   dotted and labelled "none".
-- A permanent combo marker on keys was removed because nearly every BASE key
-  is in a combo. Hovering a combo highlights its keys, and hovering a key lists
-  its combos.
+- Selecting a key lists its combos. Selecting a combo highlights its keys.
 
 ## Phase Status
 
@@ -55,7 +55,8 @@ same pages are shown inside the app (Manual button, `F1` or
 | ----------------------------------------------------------- | ---------------------------------------------------------- |
 | [Home](../companion/docs/index.md)                          | Overview, quick start, current limits                      |
 | [Install and run](../companion/docs/install.md)             | Requirements, build, all npm scripts, where data is stored |
-| [The three views](../companion/docs/views.md)               | Normal, Compact and Shortcuts                              |
+| [Views](../companion/docs/views.md)                         | Keyboard, Compact, Finder and RGB Studio                   |
+| [RGB Studio](../companion/docs/rgb-studio.md)               | Per-key lighting, profiles and USB transfer                |
 | [Reading a key](../companion/docs/reading-keys.md)          | Key types, gestures, combo names, layers                   |
 | [Window controls](../companion/docs/window-controls.md)     | Pin, opacity, click-through, sizes                         |
 | [Command line](../companion/docs/command-line.md)           | Every flag                                                 |

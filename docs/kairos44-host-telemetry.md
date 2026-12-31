@@ -15,8 +15,9 @@ Status: **done; flashed and accepted on hardware.** See [Acceptance](#acceptance
   keyboard-only builds and the 42-key builds are unchanged, and a check in
   `scripts/validate_firmware.py` fails if the telemetry appears in any of them.
 - USB only. Bluetooth output is unaffected.
-- One direction of data: the keyboard reports, the computer may ask for a fresh
-  copy. The computer cannot change anything on the keyboard.
+- Stock firmware is read-only: the keyboard reports, and the computer may ask
+  for a fresh copy. Only the optional experimental Studio shield adds the
+  separate lighting feature report described below.
 
 ## Why not the zmk-raw-hid module
 
@@ -158,3 +159,53 @@ verified by the full local gate. After flashing, check in this order:
 5. Unplugging and replugging USB resumes reports without restarting the app.
 
 If any step regresses, roll back before investigating.
+
+## Experimental USB lighting (not hardware accepted)
+
+The normal six builds never enable `kairos44_studio`. First run
+`sh scripts/verify-local.sh ~/kairos-build/zmk --trackpad` with the pinned west
+workspace, then `sh scripts/build-studio.sh ~/kairos-build/zmk` for separate
+`build-kairos44-{left,right}-studio` outputs. This runs the renderer and transfer
+tests and builds both halves without installing or flashing. Do not flash
+until the UI is accepted and the user separately authorizes a hardware trial.
+Retain known-good matching images for rollback.
+
+The optional shield routes ZMK's underglow tick through `src/rgb/studio.c`.
+Before activation, the original RGB frames pass through. After activation
+Studio replaces colors, retaining the global on/off and idle behavior. The
+right-hand trackpad's power supply must not be switched off for blanking.
+The brightness ceiling is 51/255 per channel. Verify current draw before
+increasing it. The [editor guide](../companion/docs/rgb-studio.md) describes
+the two different save locations.
+
+The same USB vendor interface adds an unnumbered 16-byte HID **feature**
+report only on experimental builds. It never changes v1 state input or
+snapshot output. Bytes 0-2 are `4b 52 01`; byte 3 is command/status, 4-7 a
+nonzero transaction ID, 8-11 and 12-15 left/right words (little endian).
+GET returns status 0 idle, 1 receiving, 2 transferring, 3 complete, 4 split
+unconfirmed or 5 storage failed; byte 8 is the next index. The app checks
+the signature before sending. SET command 220 starts staging, 0-219 are
+ordered pairs (22 LEDs for each keyboard layer then Fast, Precision, Scroll),
+221 applies and 222 persists. The final two words are per-half checksums:
+start at 2166136261, XOR each 32-bit word, multiply by 16777619 modulo 2^32.
+This detects incomplete transfers; it is not authentication. Any local process
+with access to this interface can change lighting on experimental builds.
+
+Bits 0-8 are hue, 9-15 saturation, 16-22 brightness (zero when off), 24-30
+speed. Bits 23 and 31 are low/high effect bits (solid, breathing, pulse,
+rainbow). `ffffffff` inherits except on Base. The desktop retains disabled
+colors. The board stores one 880-byte scene table per half under `krgb/v1`
+using Zephyr settings only for Save. The existing split behavior channel
+forwards ordered right-hand words to `krgb` and command 223 carries the
+layer mask. Unsynced `INPUT_EV_MSC` codes 0x4b01-03 on split input 0 carry
+success, failure or a layer refresh request, not mouse/keyboard events.
+No new Bluetooth services, pairing, or wireless desktop transport are added.
+Each side animates locally; phases are not synchronized. The right commits
+first and acknowledges before the left commits. A lost acknowledgment or
+storage error can leave different profiles; retry both halves.
+
+Hardware acceptance still requires a low-brightness one-key walk through all
+44 positions (PCB chain order inferred from DIN/DOUT, not verified by eye),
+RGB/GRB verification, layer and mode changes, temporary versus saved restart,
+USB and split reconnect, interrupted transfer and retry, idle blanking,
+trackpad response, typing, combos, stack margin, power and battery tests.
