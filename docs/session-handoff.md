@@ -4,7 +4,122 @@ Checkpoint: 2026-10-12. This document is the starting point for continuing on
 another session or computer. It requires neither Copilot memory nor the original
 chat transcript. Update it when the checkpoint, gates or repository state change.
 
-## Latest Checkpoint: Caps Word Space Continuation Flashed (2026-10-12)
+The desktop companion app is tracked separately in
+[kairos44-companion-app.md](kairos44-companion-app.md).
+
+## Latest Checkpoint: Phase 3 Telemetry Accepted (2026-11-01)
+
+The telemetry image first flashed (and its modifier fix, below) made the RIGHT half
+stall on battery: the trackpad and keys stopped about a second after the first
+touch, `LINK:` still read `R+`, and the right sensor's data-ready line stayed
+high with nothing reading it. Diagnosis with a right-half debug shell showed the
+right firmware alive and idle, with no stack overflow. A/B tests on the left
+half: the no-telemetry image passed twice; the full telemetry image failed every
+time, and so did a stage 1 image with only the second USB interface and no
+telemetry logic. Cause: the left half's input thread had a 512 byte stack with
+stack protection off, and it runs the display's `trackpad_event` (uses
+`snprintf`) and every input listener, so an overflow corrupted memory silently,
+and where it landed depended on memory layout. Fix, in
+`boards/shields/kairos44_trackpad_receiver/kairos44_trackpad_receiver.conf`:
+`CONFIG_INPUT_THREAD_STACK_SIZE=2048`,
+`CONFIG_ZMK_SPLIT_BLE_CENTRAL_SPLIT_RUN_STACK_SIZE=1024`,
+`CONFIG_ZMK_BLE_THREAD_STACK_SIZE=1024` (+2.3 KB RAM). The right half also got a
+precaution that turned out not to be the cause: `CONFIG_INPUT_QUEUE_MAX_MSGS=64`
+and `BT_BUF_ACL_TX_COUNT`, `BT_CONN_TX_MAX` and `BT_L2CAP_TX_BUF_COUNT` of 8
+(`kairos44_trackpad.conf`). The stall had never been seen with the earlier
+images, so it is the telemetry's change in memory layout that exposed the
+overflow, not the telemetry logic.
+
+Flashed LEFT image (full telemetry, stacks fixed; gate build is byte-identical):
+`artifacts/kairos44-left-trackpad-receiver/kairos44-left-trackpad-receiver-host-telemetry-stack-fix.uf2`
+SHA256 `e868c5c3ef65bd94e1212af9169f9d36af00db4327f493f8ca77864b0d9e287d`
+(`SHA256SUMS-host-telemetry-stack-fix`; 365304 B flash, 95076 B RAM).
+Flashed RIGHT image (normal, with the precaution settings):
+`artifacts/kairos44-right-trackpad-i2c/kairos44-right-trackpad-i2c-tx-queue-fix.uf2`
+SHA256 `78f2e4e1641ff608615febc1cf1b0d46c4e18e65e674f1282e1feec142702472`
+(`SHA256SUMS-tx-queue-fix`). Rollback for the LEFT is
+`...-display-render-fix-caps-word.uf2` (no telemetry, SHA256 `c7db856d...`).
+A right-half debug variant with the same fix and a kernel shell is
+`artifacts/kairos44-right-trackpad-debug/kairos44-right-trackpad-debug-tx-queue-fix-diag.uf2`
+(`config/kairos44-trackpad-diag.conf`). Bisect images
+`bisect-telemetry-stage1.uf2` and `stage2.uf2` are in the left artifact folder;
+the `CONFIG_KAIROS44_HOST_TELEMETRY_DEBUG_STAGE` option (default 0, full) selects
+them and is not needed for normal builds.
+
+Accepted by the user: right trackpad and keys perfect on battery and on USB with
+the left on USB (full telemetry), typing, combos, Bluetooth to the host and a
+longer session unchanged, and telemetry snapshots after a USB replug (the hidraw
+node can change, for example `hidraw8` to `hidraw9`; find it with
+`readlink -f /dev/input/by-id/usb-ZMK_Project_Kairos44_6A5D691ABAC1CDB3-if01-hidraw`).
+Next: Phase 4, the Rust `hidapi` reader and a udev rule. The left display `MOD:`
+line still counts modifier events and can drift after Caps Word.
+
+## Previous Checkpoint: Host Telemetry Flashed, Typing Acceptance Pending (2026-10-31)
+
+Phase 3 of the companion app: the left receiver reports its layer, modifiers,
+locks and output to the computer through a second USB HID interface (usage page
+`0xFF4B`), so the app can follow the active layer. Specification, golden bytes,
+safety notes and the acceptance checklist are in
+[kairos44-host-telemetry.md](kairos44-host-telemetry.md). The full local gate
+passes (six targets, validators, native behaviour tests, telemetry host test).
+The option exists only in the left trackpad receiver build. LEFT uses 365272 B
+flash and 92724 B RAM.
+
+Flashed LEFT image:
+`artifacts/kairos44-left-trackpad-receiver/kairos44-left-trackpad-receiver-host-telemetry-modifier-fix.uf2`
+SHA256 `17071f7f9f2746a80fe48ffb00db2e5dfcee1895a3cd5b5262ac9985536c61fb`
+(`SHA256SUMS-host-telemetry-modifier-fix`). Serial `6A5D691ABAC1CDB3`, label and
+checksum were verified before copy and sync; the same serial came back as
+`ZMK_Project_Kairos44` with the extra `if01-hidraw` interface (usage page
+`0xFF4B`). An earlier image (`...-host-telemetry.uf2`, `e13e1cce...`) was flashed
+first; it counted modifier events and showed Shift stuck after Caps Word, so
+modifiers are now sampled from ZMK's keyboard report. Verified over hidraw: the
+snapshot request, layers 1 to 4 on and off, Shift from a home-row hold on and
+off, Num Lock, USB output. Not yet verified: typing, combo and trackpad
+feel with the telemetry, Bluetooth behaviour, and USB replug. The
+`/dev/hidraw8` node needs `sudo setfacl -m u:richard:rw` after each replug until
+the Phase 4 udev rule exists. The image also carries the Caps Word `SPACE`
+change. Rollback is `...-display-render-fix.uf2` (SHA256 below).
+
+The original bug, cut, copy and paste combos stopping until the keyboard is
+power cycled, is still unresolved. Next test for the user: when it happens, press
+the BASE reset chord (Lower, Raise and the original left Space) and read the
+display `LAYER:` and `MOD:` lines.
+
+## Previous Checkpoint: Display Render Fix Flashed (2026-10-12)
+
+User reports master is smooth over USB and BLE, but this branch is jittery over
+BLE only. Master uses the same per-pixel portrait render but never redraws on
+trackpad motion. In this branch the Trackpad view's live `DIR` label changed
+almost every sample, so the screen redrew about 10 Hz. Each redraw made 10,880
+`lv_canvas_set_px_color` calls, each invalidating the canvas. That ran on the
+priority-5 nice!view display thread, above the BT host threads (6/7/8) and
+input thread (lowest). It also blocks the equal-priority BLE HID sender. The
+split proxy feeds a 16-message input queue with `K_NO_WAIT`, and the BLE mouse
+queue drops its oldest report when full. USB sends synchronously.
+
+Fix: removed the `DIR` line, and Trackpad view lines are now MODE/ACTION/BUTTONS/HOST.
+`kairos44_status_note_trackpad()` reports content changes; steady motion only
+extends the deadline. Rendering uses `kairos44_rotate_portrait()` direct buffer
+copy plus one invalidation. Host tests cover rotation, change detection and
+identical frames for repeated motion. The full six-target/validator/native gate
+passes. LEFT uses 363884 B flash and 92476 B RAM. BLE preferences remain
+6/6/0, and the display thread priority remains 5.
+
+Flashed LEFT UF2:
+`artifacts/kairos44-left-trackpad-receiver/kairos44-left-trackpad-receiver-display-render-fix.uf2`
+SHA256 `21982517cfd2b863d9a5204e5c0357fee9a02ba0911371b14e0ce6005c3eef37`
+(`SHA256SUMS-display-render-fix`). Before copy/sync, verified `/dev/sda` as
+`NICENANO`, serial `6A5D691ABAC1CDB3`, mount `/run/media/richard/NICENANO`
+and checksum. The volume disappeared after sync, and udev reported the same
+serial as `ZMK_Project_Kairos44_6A5D691ABAC1CDB3`; USB identified Kairos44.
+User confirmed BLE cursor movement is now "buttery smooth", so the
+display-priority fallback is not needed. User also confirmed context screen
+switching works well. If BLE jitter remains, the fallback is
+`CONFIG_ZMK_DISPLAY_DEDICATED_THREAD_PRIORITY=12` in the receiver shield conf.
+RIGHT, keymap, sensor and bonds remain unchanged.
+
+## Previous Checkpoint: Caps Word Space Continuation Flashed (2026-10-12)
 
 LEFT now keeps Caps Word active across Space, minus and underscore. The shared
 continuation list also retains Backspace and Delete. Shift's tap-dance and
@@ -30,6 +145,113 @@ and the same serial returned as `ZMK_Project_Kairos44_6A5D691ABAC1CDB3`, with
 keyboard and mouse HID devices. Physical typing/gesture acceptance is pending.
 RIGHT, bonds and settings were not reset or reflashed. Previous BLE-trial
 artifact remains available for rollback; no commit or push was made.
+
+## Previous Checkpoint: Windows BLE Latency Trial Flashed (2026-10-12)
+
+User clarified transport comparison: Linux over USB is smooth; Windows over
+Bluetooth is laggy; Windows over USB is smooth. This isolates the remaining
+issue to BLE/Windows rather than sensor or pointer speed mode. Pinned ZMK's
+LEFT BLE preferences were min interval6 (7.5 ms), max12 (15 ms), peripheral
+latency30, timeout400, with Zephyr auto-update enabled after connection. Added
+LEFT receiver shield config overriding min/max to6 and latency to0. The
+generated LEFT `.config` confirms these values and the complete six-target
+build/validator/native gate passes. Zero latency/fixed short interval may
+increase BLE radio duty and reduce battery life; Windows may reject or
+renegotiate. This is a transport hypothesis trial, not a proven fix.
+
+Trial LEFT UF2:
+`artifacts/kairos44-left-trackpad-receiver/kairos44-left-trackpad-receiver-ble-low-latency.uf2`.
+SHA256 `ea82cbc544d962b7fcf4a381d6da9bae95ad4d185088bf46fd18872c9dec8b29`;
+`SHA256SUMS-ble-low-latency` records it and it matches the verified build.
+Before copy/sync, verified `/dev/sda` as `NICENANO`, serial
+`6A5D691ABAC1CDB3`, mount `/run/media/richard/NICENANO` and checksum. The
+volume disappeared after sync; udev reported the same serial as
+`ZMK_Project_Kairos44_6A5D691ABAC1CDB3` and USB identified Kairos44. No CDC tty
+node appeared. Test Windows BLE cursor response and battery impact. RIGHT,
+keymap, sensor settings, RGB and bonds remain unchanged.
+
+## Previous Checkpoint: Low-Overhead Observer Flashed (2026-10-12)
+
+The user reports cursor movement is smoother after the redraw-only 10 Hz
+display cap, but still jittery in Normal, Fast and Precision. All three modes
+share the incoming split-input path, so a selected-mode scaler is unlikely to
+be the cause. The passive trackpad observer was still taking the status mutex,
+formatting strings and touching the display work queue for every motion delta
+in Zephyr's input dispatch thread. It now rate-limits that observer bookkeeping
+to 10 Hz before those operations; button changes remain immediate. It does not
+filter or mutate pointer events and leaves the existing ZMK listener unchanged.
+Portable timing tests and the complete six-target build/validator/native gate
+pass. This is a low-overhead observer mitigation; physical smoothness must be
+checked before considering an actual motion filter.
+
+Flashed LEFT UF2:
+`artifacts/kairos44-left-trackpad-receiver/kairos44-left-trackpad-receiver-context-screen-low-overhead.uf2`.
+SHA256 `fac03432e1c5e5dcf96d2a6a6810c73eeb50d27cc208cf9a428331090712a4c6`;
+`SHA256SUMS-context-screen-low-overhead` records it and it matches the passing
+build. Before copy/sync, verified `/dev/sda` as `NICENANO`, serial
+`6A5D691ABAC1CDB3`, mount `/run/media/richard/NICENANO` and checksum. The volume
+disappeared after sync; udev reported the same serial as
+`ZMK_Project_Kairos44_6A5D691ABAC1CDB3` and USB identified Kairos44. No CDC tty
+node appeared. Physical smoothness remains to be retested.
+
+## Previous Checkpoint: Motion Refresh Update Flashed (2026-10-09)
+
+User reported that trackpad cursor movement became jittery after the context
+screen was flashed. The input observer was scheduling a display refresh for
+every nonzero motion event, while rendering repaints and rotates the full
+68x160 logical frame. Updated the observer to retain every event's latest view
+state but schedule motion-driven redraws at most once per 100 ms. Button changes
+still refresh immediately. This does not filter pointer input or change ZMK's
+existing listener. The portable timing test and full six-target
+build/validator/native behavior gate pass. This is a cause-based mitigation;
+physical smoothness still needs verification.
+
+Flashed LEFT UF2:
+`artifacts/kairos44-left-trackpad-receiver/kairos44-left-trackpad-receiver-context-screen-smooth-motion.uf2`.
+SHA256 `ff1949db312a933fb4328615ca3e3cf1b789b2113db242af70372f60648adf16`;
+`SHA256SUMS-context-screen-smooth-motion` records it and it matches the passing
+build. Before copy/sync, verified `/dev/sda` as `NICENANO`, serial
+`6A5D691ABAC1CDB3`, mount `/run/media/richard/NICENANO` and checksum. The volume
+disappeared after sync; udev reported the same serial as
+`ZMK_Project_Kairos44_6A5D691ABAC1CDB3` and USB identified Kairos44. No CDC tty
+node appeared. Physical smoothness still needs verification.
+
+Previously installed initial context-screen UF2, SHA256
+`0417bd13929ba30cea6d36ad43f7e9c59c1ae23cfb378e758bf3b0e63d3c3dcc`, flashed
+before the motion-refresh update. RIGHT, keymap, sensor, RGB and bonds/settings
+remain unchanged.
+
+## Previous Checkpoint: Context-Aware Screen Flashed (2026-10-09)
+
+Implemented the approved Overview/Action/Trackpad behavior on the LEFT
+Kairos44 receiver. Overview is the default. Modifier, host lock LED and
+operational-layer changes select Action; held modifiers keep it active, then
+the view remains for three seconds after release/latest event. Nonzero
+trackpad motion, scroll and button transitions select Trackpad for two seconds.
+Priority is Action, then a still-live Trackpad view, then Overview. Both battery
+readings and USB power remain on every view. Action reports modifiers, locks,
+layer and a short last-action label. Trackpad reports pointer mode, action,
+direction and button state (`NONE` while idle). The scoped callback observes the
+existing `trackpad_split` proxy without replacing ZMK's input listener; display
+updates and deadline refreshes use the display work queue.
+
+Portable display tests pass, including view priority/deadlines, held modifier,
+battery visibility and portrait bounds. The complete
+`sh scripts/verify-local.sh /tmp/kairos44-diagnostic-workspace --trackpad` gate
+passed: six firmware builds/validators plus native behavior tests. Final LEFT
+receiver uses 364244 B flash and 92476 B RAM. Context-screen UF2:
+`artifacts/kairos44-left-trackpad-receiver/kairos44-left-trackpad-receiver-context-screen.uf2`.
+SHA256 `0417bd13929ba30cea6d36ad43f7e9c59c1ae23cfb378e758bf3b0e63d3c3dcc`;
+`SHA256SUMS-context-screen` records it and it is byte-identical to the passing
+build. The user confirmed LEFT bootloader readiness. Immediately before
+copy/sync, verified `/dev/sda` label `NICENANO`, serial `6A5D691ABAC1CDB3`,
+mount `/run/media/richard/NICENANO` and image checksum. After sync, the volume
+disappeared; udev reported `ZMK_Project_Kairos44_6A5D691ABAC1CDB3`, USB
+identified Kairos44 and HID interfaces appeared. No `/dev/serial/by-id` or
+`/dev/ttyACM*` node appeared on this host, but the matching ZMK USB identity
+returned. Physical view transitions, readability and direction labels remain
+unaccepted. No RIGHT, keymap, sensor, RGB, bond/settings changes, commits or
+pushes.
 
 ## Previous Checkpoint: Portrait Labels Flashed (2026-10-09)
 

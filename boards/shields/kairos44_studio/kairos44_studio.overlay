@@ -1,0 +1,10 @@
+/ {
+    studio_strip: studio_strip {
+        compatible = "kairos,studio-strip";
+        chain-length = <22>;
+    };
+    krgb: krgb {};
+    chosen {
+        zmk,underglow = &studio_strip;
+    };
+};

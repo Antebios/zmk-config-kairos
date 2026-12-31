@@ -1,0 +1,7 @@
+description: Kairos44 profile renderer in front of the existing LED strip
+compatible: "kairos,studio-strip"
+include: base.yaml
+properties:
+  chain-length:
+    type: int
+    required: true

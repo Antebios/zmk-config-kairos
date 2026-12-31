@@ -1,0 +1,38 @@
+name: Check Kairos44 Companion
+on:
+  push:
+    paths: ["companion/**", "src/rgb/**", "tests/kairos-telemetry/rgb_test.c", ".github/workflows/companion.yml"]
+  pull_request:
+    paths: ["companion/**", "src/rgb/**", "tests/kairos-telemetry/rgb_test.c", ".github/workflows/companion.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: companion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: companion/package-lock.json
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libudev-dev
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/docs"
+          . "$RUNNER_TEMP/docs/bin/activate"
+          pip install -r requirements-docs.txt
+          npm run docs:build
+      - run: |
+          gcc -std=c11 -Wall -Wextra -Werror ../tests/kairos-telemetry/rgb_test.c -o "$RUNNER_TEMP/rgb-test"
+          "$RUNNER_TEMP/rgb-test"
